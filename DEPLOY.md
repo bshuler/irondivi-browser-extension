@@ -9,25 +9,27 @@ needs Xcode.
 ```bash
 npm run build:all            # dist/{chrome,firefox,edge,safari}
 npm run build:safari:app     # universal (arm64 + x86_64) Safari app, ad-hoc signed
-npm run package              # packages/: zips, .xpi, SHA256SUMS-v<version>, releases.json
-scripts/sign-release.sh      # signs SHA256SUMS-v<version> (1Password, Touch ID)
+npm run package              # packages/: zips, .xpi, SHA256SUMS-vVERSION, releases.json
+scripts/sign-release.sh      # signs SHA256SUMS-vVERSION (1Password, Touch ID)
 scripts/sign-firefox.sh      # optional: Mozilla signs the .xpi, then the sums are re-signed
-site/deploy/deploy.sh        # page, this version's packages, nginx vhost, TLS
+site/deploy/deploy.sh        # page, this version's packages -> vps1 + shuler-cpanel
 ```
 
 `site/deploy/deploy.sh --dry-run` shows what would be uploaded and changes nothing.
 
 `scripts/package.js` writes `packages/releases.json` with the same SHA-256 values as
-`SHA256SUMS-v<version>`. The page reads it to offer each browser its download and print its
+`SHA256SUMS-vVERSION`. The page reads it to offer each browser its download and print its
 checksum, so the page never needs editing for a release. The Chrome, Edge and Opera zips are one
 build under three names, so they share a checksum.
 
 The deploy script refuses to run if the packages don't match their checksum file or
-`releases.json` is for another version. On vps1 it backs up the current site to
-`/var/www/.backups/browser.irondivi.com-<stamp>`, replaces the page, adds the new packages next to
+`releases.json` is for another version. On `vps1` it backs up the current site to
+`/var/www/.backups/browser.irondivi.com-STAMP`, replaces the page, adds the new packages next to
 the old ones (older versions stay downloadable), checks them against the checksum file again, and
 installs the vhost from `site/deploy/nginx/browser.irondivi.com.conf` only when it changed. If
-nginx rejects the vhost, the previous one is put back.
+nginx rejects the vhost, the previous one is put back. It then runs `site/deploy/deploy-cpanel.sh`
+to publish the same verified release to `shuler-cpanel` (`/home/shuler/public_html/browser.irondivi.com`,
+the live DNS target `50.28.39.45`), preserving `.htaccess`, `.well-known/`, and `php.ini`.
 
 The site used to be browser.divi.domains. That name now has its own vhost,
 `site/deploy/nginx/browser.divi.domains.conf`, which sends every path to the same path on
@@ -62,12 +64,14 @@ Store or a Developer ID signed and notarized app; neither is set up yet.
 
 | Item | Path |
 |------|------|
-| Site | `/var/www/browser.irondivi.com/` |
-| Downloads | `/var/www/browser.irondivi.com/downloads/` |
+| Live cPanel Site (`50.28.39.45`) | `/home/shuler/public_html/browser.irondivi.com/` (on `shuler-cpanel`) |
+| Live cPanel Downloads | `/home/shuler/public_html/browser.irondivi.com/downloads/` |
+| Mirror `vps1` Site | `/var/www/browser.irondivi.com/` |
+| Mirror `vps1` Downloads | `/var/www/browser.irondivi.com/downloads/` |
 | Vhost | `/etc/nginx/sites-enabled/browser.irondivi.com` (source copy in `/etc/nginx/browser.irondivi.com.conf.src`) |
 | Logs | `/var/log/nginx/browser.irondivi.com.{access,error}.log` |
 | Public URL | `https://browser.irondivi.com/` |
-| Old address | `https://browser.divi.domains/` redirects here (vhost `/etc/nginx/sites-enabled/browser.divi.domains`) |
+| Old address | `https://browser.divi.domains/` redirects here |
 
 ## Pre-release Checks
 

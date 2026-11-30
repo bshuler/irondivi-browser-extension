@@ -36,10 +36,17 @@ MANIFEST=.site-sha256
 rsync -a --exclude deploy --exclude '.DS_Store' "$REPO/site/" "$LOCAL/"
 mkdir -p "$LOCAL/downloads"
 cp "$PKG"/irondivi-wallet-*-v"$VERSION".* "$PKG/SHA256SUMS-v$VERSION" "$PKG/SHA256SUMS-v$VERSION.sig" "$PKG/releases.json" "$LOCAL/downloads/"
+# Normalize modes when staging from an ExFAT working tree (0700) so remote rsync never creates unreadable files
+find "$LOCAL" -mindepth 1 -type d -exec chmod 755 {} +
+find "$LOCAL" -type f -exec chmod 644 {} +
 # A hash of every file of the site, checked on the host before and after the copy into the web root
 (cd "$LOCAL" && find . -type f ! -name "$MANIFEST" -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 > "$MANIFEST")
 
-[[ -n "$DRY" ]] && { echo "dry run: the site is staged in $LOCAL; nothing changed on $HOST"; exit 0; }
+if [[ -n "$DRY" ]]; then
+  echo "dry run: the site is staged in $LOCAL; nothing changed on $HOST"
+  [[ "${SKIP_CPANEL:-0}" == "1" ]] || "$REPO/site/deploy/deploy-cpanel.sh" --dry-run
+  exit 0
+fi
 # The stage on the host is a fresh private directory of the deploying user, never a fixed /tmp name
 # another local user could create first (security review EXT-13)
 STAGE=$(ssh "$HOST" 'mktemp -d')
@@ -67,11 +74,11 @@ sudo mkdir -p "$ROOT/downloads"
 old_downloads=/var/www/$OLD_SITE/downloads
 if [ -z "$(ls -A "$ROOT/downloads")" ] && [ -d "$old_downloads" ]; then sudo rsync -rl "$old_downloads/" "$ROOT/downloads/"; fi
 sudo rsync -rlc "$STAGE/downloads/" "$ROOT/downloads/"
+sudo chown -R www-data:www-data "$ROOT"
+sudo find "$ROOT" -type d -exec chmod 755 {} + ; sudo find "$ROOT" -type f -exec chmod 644 {} +
 (cd "$ROOT/downloads" && sha256sum -c --quiet "SHA256SUMS-v$VERSION")
 # Every file of the site that is now served is the one built here
 (cd "$ROOT" && sha256sum -c --quiet "$STAGE/$MANIFEST")
-sudo chown -R www-data:www-data "$ROOT"
-sudo find "$ROOT" -type d -exec chmod 755 {} + ; sudo find "$ROOT" -type f -exec chmod 644 {} +
 
 # Install a vhost only when it changed, then give it its certificate
 install_vhost() {
@@ -103,3 +110,4 @@ sudo nginx -t
 sudo systemctl reload nginx
 echo "deployed $SITE v$VERSION ($stamp)"
 REMOTE
+[[ "${SKIP_CPANEL:-0}" == "1" ]] || "$REPO/site/deploy/deploy-cpanel.sh"
