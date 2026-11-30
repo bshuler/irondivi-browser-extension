@@ -21,6 +21,8 @@ BUNDLE_ID="domains.divi.irondivi"
 APP_NAME="IronDivi Wallet"
 OUT="safari"
 SIGN="${SAFARI_SIGN:-adhoc}"
+VERSION=$(node -p "require('./package.json').version")
+BUILD_NUM=$(node -p "const [a,b,c]=require('./package.json').version.split('.').map(Number); a*1000000 + b*1000 + c")
 
 [ -f dist/safari/manifest.json ] || { echo "dist/safari missing: run 'npm run build:safari' first" >&2; exit 1; }
 command -v xcrun >/dev/null || { echo "xcrun not found: install Xcode" >&2; exit 1; }
@@ -58,6 +60,7 @@ fi
 xcodebuild -project "$OUT/$APP_NAME/$APP_NAME.xcodeproj" \
   -scheme "$APP_NAME" -configuration Debug \
   -derivedDataPath "$OUT/build" "${SIGN_ARGS[@]}" \
+  MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUM" \
   ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO build 2>&1 \
   | grep -E "error:|warning: The following keys|BUILD " || true
 
