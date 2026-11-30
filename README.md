@@ -169,6 +169,8 @@ no wildcards: `https://divi.cx`, `https://name.irondivi.com`, `https://stakewatc
 `https://games.divi.domains`, `https://browser.irondivi.com`,
 `https://services.divi.domains`, `https://intel.divi.domains`,
 `https://irondivi.com`, `https://www.irondivi.com`, `https://app.irondivi.com`,
+`https://wallet.irondivi.com`, `https://nft.irondivi.com`, `https://nft-testnet.irondivi.com`,
+`https://botwars.cc`, `https://www.botwars.cc`,
 `https://dividinos.com` and `https://www.dividinos.com`. A subdomain is not
 covered by its parent. Sites are added only by a pull request to this
 repository; see [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-site-to-the-default-list).
