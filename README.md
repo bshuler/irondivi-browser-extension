@@ -90,7 +90,8 @@ Safari build is a two-step: `dist/safari/` holds the extension, and
    wallet can't reach the Divi network (services.divi.domains,
    vps1.divi.domains) for balance, history or sends.
 
-`SAFARI_SIGN=<team id> npm run build:safari:app` signs with an Apple team
+# Replace TEAM_ID with your Apple Developer Team ID first.
+`SAFARI_SIGN=TEAM_ID npm run build:safari:app` signs with an Apple team
 instead (the team's account must be added in Xcode > Settings > Accounts).
 Safari turns Allow Unsigned Extensions off every time it quits, and then
 reports an ad-hoc build as "no longer valid". For a Mac you use every day,
@@ -245,7 +246,7 @@ body, so a site cannot get one signed as an opaque message, and takes a
 
 For `signMessage` and `sendTransaction` the approval popup shows the site, and
 the message and signing address, or the full destination, amount and fee. The
-user approves with the wallet password. Reject, closing the popup, or no answer
+user approves with the wallet password or passkey. Reject, closing the popup, or no answer
 within 5 minutes rejects the request; nothing is signed or broadcast before
 approval. A send must also pass the transaction limits in Settings (by default
 at most 10% of the balance per send). A send below 0.0000546 DIVI (dust, which
@@ -340,11 +341,11 @@ Release key fingerprint: `SHA256:dyjX+6dCi19wwNdKJwS8yiqlIoKjAXGTxPyhYifA6gQ`
 (public key in `site/release-signing/irondivi-release.pub`, also at
 https://browser.irondivi.com/release-signing/irondivi-release.pub).
 
-To check a download, put `SHA256SUMS-v{version}`, its `.sig` and the packages in
-one folder and run:
+To check a download, put `SHA256SUMS-VERSION`, its `.sig`, and the packages in
+one folder, replace `DOWNLOAD_DIR` and `RELEASE_VERSION` with your path and version, and run:
 
 ```bash
-scripts/verify-release.sh <folder> <version>
+scripts/verify-release.sh DOWNLOAD_DIR RELEASE_VERSION
 ```
 
 or by hand, with `allowed_signers` from this repository (not from the download
