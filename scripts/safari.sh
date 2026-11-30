@@ -10,7 +10,7 @@
 # Signing is controlled by SAFARI_SIGN (default: adhoc):
 #   adhoc    - "sign to run locally". Safari loads it only with
 #              Develop > Allow Unsigned Extensions enabled. No Apple account needed.
-#   <team>   - a 10-character Apple team id; uses automatic signing with that
+#   TEAM_ID  - a 10-character Apple team id; uses automatic signing with that
 #              team (needs the team's account added in Xcode > Settings > Accounts).
 #
 # Requires Xcode (xcrun safari-web-extension-converter). macOS only.
@@ -33,11 +33,19 @@ xcrun safari-web-extension-converter dist/safari \
   --bundle-identifier "$BUNDLE_ID" \
   --macos-only --copy-resources --no-open --no-prompt
 
+XCP="$OUT/$APP_NAME/$APP_NAME.xcodeproj/project.xcproj"
 PBX="$OUT/$APP_NAME/$APP_NAME.xcodeproj/project.pbxproj"
 # The converter names the host app after APP_NAME ("domains.divi.IronDivi-Wallet")
 # while the extension gets BUNDLE_ID.Extension; Xcode then refuses to embed the
 # extension because its id is not prefixed by the app's. Make both consistent.
-sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = \"domains.divi.IronDivi-Wallet\";/PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID;/" "$PBX"
+if [ -f "$XCP" ]; then
+  sed -i '' "s/\"PRODUCT_BUNDLE_IDENTIFIER\": \"domains.divi.IronDivi-Wallet\"/\"PRODUCT_BUNDLE_IDENTIFIER\": \"$BUNDLE_ID\"/g" "$XCP"
+elif [ -f "$PBX" ]; then
+  sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = \"domains.divi.IronDivi-Wallet\";/PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE_ID;/" "$PBX"
+else
+  echo "neither $XCP nor $PBX found after safari-web-extension-converter" >&2
+  exit 1
+fi
 
 SIGN_ARGS=()
 if [ "$SIGN" = adhoc ]; then
